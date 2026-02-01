@@ -51,20 +51,19 @@ public abstract class Element {
         return count + nextElementLR.countRunningRecursive();
     }
 
-    public abstract boolean canEnter(Direction d, Element from);
-    public abstract void enter(Direction d, Element from) throws InterruptedException;
-    public abstract void leave(Direction d);
-
     public int getMaxCapacity() {return maxCapacity;}
-    public int getCurrentOccupancy() {return currentOccupancy;}
+
+    public void setRailway(Railway r) {
+        if (r == null) throw new NullPointerException();
+        this.railway = r;
+    }
 
     @Override 
     public String toString() {
         return name + "[" + currentOccupancy + "]";
     }
 
-    public void setRailway(Railway r) {
-        if (r == null) throw new NullPointerException();
-        this.railway = r;
-    }
+    public abstract boolean canEnter(Direction d, Element from);
+    public abstract void enter(Direction d, Element from) throws InterruptedException;
+    public abstract void leave(Direction d);
 }

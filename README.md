@@ -1,9 +1,5 @@
 # Trains et circuits
 
-https://docs.google.com/document/d/1O3DqGUDj2hL5yDSUT-t1YE0CvUXdrPYanSlvILuaeLg/edit?usp=sharing
-
-# REFAIRE DIAGRAMME DE CLASSE
-
 ## Auteurs
 
 - MARBOEUF Kéwan
@@ -74,7 +70,6 @@ L'invariant de sûreté pour sortir d'une gare est :
 ### Question 3.2
 
 En reprenant les variables définies précédemment, cette extension de l'invariant de sûreté (condition pour qu'un train puisse entrer dans la première section d'une ligne) s'exprime formellement ainsi :
-
 
 $$(nbRunning(opposite) = 0) ∧ (maxCapacity(dest) >= countRunning() + nbWaiting(d))$$
 
