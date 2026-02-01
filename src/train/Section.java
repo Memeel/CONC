@@ -13,17 +13,40 @@ public class Section extends Element {
     }
 
     @Override
-    public void enter(Direction d, Element from) throws InterruptedException {
+    public boolean canEnter(Direction d, Element from) {
+        // Vérifier la capacité de la section
+        if (currentOccupancy >= getMaxCapacity()) {
+            return false;
+        }
+
+        // Si le train vient d'une gare, vérifier la contrainte de non-croisement
         if (from instanceof Station) {
-            Station dest = getDestinationStation(d);
             Direction opposite = (d == Direction.LR) ? Direction.RL : Direction.LR;
-            
+            Station dest = getDestinationStation(d);
+
+            // Vérifier s'il y a des trains en attente ou en cours dans la direction opposée
+            if (railway.getNbRunningTrains(opposite) > 0) {
+                return false;
+            }
+
+            // Vérifier la capacité de la gare de destination
+            int totalExpected = railway.countTrainsInSections() + railway.getNbWaitingTrains(d);
+            if (dest.getMaxCapacity() < totalExpected) {
+                return false;
+            }
+        }
+        return true; 
+    }
+
+    @Override
+    public void enter(Direction d, Element from) throws InterruptedException {
+        // Si le train vient d'une gare, gérer l'attente au niveau du circuit
+        if (from instanceof Station) {
             synchronized(railway) {
                 railway.addWaitingTrain(d);
                 try {
-                    while (railway.getNbRunningTrains(opposite) > 0 || 
-                       dest.getMaxCapacity() < (railway.countTrainsInSections() + railway.getNbWaitingTrains(d))) {
-                    railway.wait();
+                    while (!canEnter(d, from)) {
+                        railway.wait();
                     }
                 } finally {
                     railway.removeWaitingTrain(d);
@@ -31,6 +54,7 @@ public class Section extends Element {
             }
         }
 
+        // Entrée dans la section
         synchronized(this) {
             while (currentOccupancy >= getMaxCapacity()) {
                 wait();
@@ -38,6 +62,7 @@ public class Section extends Element {
             currentOccupancy++;
         }
 
+        // Mettre à jour le nombre de trains en cours dans le circuit
         synchronized(railway) {
             railway.addRunningTrain(d);
             railway.notifyAll();

@@ -16,9 +16,15 @@ public class Station extends Element {
     }
 
     @Override
+    public boolean canEnter(Direction d, Element from) {
+        // Vérifier la capacité de la gare
+        return currentOccupancy < getMaxCapacity();
+    }
+
+    @Override
     public void enter(Direction d, Element from) throws InterruptedException {
         synchronized(this) {
-            while (currentOccupancy >= getMaxCapacity()) {
+            while (!canEnter(d, from)) {
                 wait();
             }
             currentOccupancy++;

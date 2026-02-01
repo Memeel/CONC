@@ -38,12 +38,14 @@ maximum un train dans une section
 
 Les variables qui permettent d'exprimer l'invariant de sûreté de trains sont donc :
 - Pour la première condition : `currentOccupancy` et `maxCapacity` avec `maxCapacity = 1` dans le cas d'une section  
-- Pour la deuxième condition : `nbTrainsLR` et `nbTrainsRL`
+- Pour la deuxième condition : `nbWaitingLR/RL` et `nbRunningLR/RL`
 
 ### Question 2.3
 
 En termes de variables, on peut exprimer l'invariant de sûreté de la manière suivante :  
-$(0 <= currentOccupancy ∧ currentOccupancy <= maxCapacity) ∧ (nbTrainsLR = 0 ∨ nbTrainsRL = 0)$
+$$(0 <= currentOccupancy <= maxCapacity) ∧ ((nbRunningLR = 0) \lor (nbRunningRL = 0)) ∧ (dest.maxCapacity \ge nbRunning(d) + nbWaiting(d))$$
+
+Avec $d \in \{LR, RL\}$ et $dest$ une `Station`
 
 ### Question 2.4
 
@@ -55,7 +57,7 @@ Ces actions doivent être ajoutées dans la classe `Element`, être appelées da
 
 ### Question 2.6
 
-Selon la méthode de construction d'une solution de synchronisation donnée plus haut, il faudrait une méthode `invariant()` qui renvoie un boolean pour savoir si le train peut entrer sur les rails : si ce n'est pas le cas, on utilise un `wait()` ainsi qu'un `notifyAll()` après chaque modification de l'état.
+Selon la méthode de construction d'une solution de synchronisation donnée plus haut, nous avons implémenté une méthode `canEnter(Direction d, Element from)` qui renvoie un booléen. Cette méthode centralise la vérification de l'invariant de sûreté avant qu'un train ne progresse sur le circuit.
 
 ## Exercice 3
 
@@ -66,13 +68,21 @@ On cherche à empêcher les sorties de gare si des trains dans l'autre sens sont
 - `nbWaitingLR / RL` : Nombre de trains en attente en gare souhaitant partir dans une direction donnée
 
 L'invariant de sûreté pour sortir d'une gare est :
-- Absence de conflit : Aucun train ne doit circuler dans le sens opposé (nbRunning(opposite) == 0)
-- Garantie de place (Réservation) : La capacité de la gare de destination doit être suffisante pour accueillir tous les trains déjà en route ainsi que ceux qui attendent de partir dans la même direction 
+- Absence de conflit (sens unique): Aucun train ne doit circuler dans le sens opposé sur l'ensemble des sections
+- Garantie de place : La capacité de la gare de destination doit être suffisante pour accueillir tous les trains déjà en route ainsi que ceux qui attendent de partir dans la même direction 
 
 ### Question 3.2
 
-Cette nouvelle condition pour l'invariant s'exprime donc de la manière suivante :  
-$$Capacity(Dest) \ge (RunningTrains + WaitingTrains)$$
+En reprenant les variables définies précédemment, cette extension de l'invariant de sûreté (condition pour qu'un train puisse entrer dans la première section d'une ligne) s'exprime formellement ainsi :
+
+
+$$(nbRunning(opposite) = 0) ∧ (maxCapacity(dest) >= countRunning() + nbWaiting(d))$$
+
+Où :
+- $nbRunning(opposite)$ est le compteur de trains en mouvement dans le sens inverse
+- $maxCapacity(dest)$ est la capacité de la gare identifiée par la fonction récursive `getDestinationStation(d)`
+- $countRunning()$ est le nombre total de trains actuellement sur les sections de la ligne (calculé via `countRunningRecursive()`)
+- $nbWaiting(d)$ est le nombre de trains en attente dans la même direction
 
 ### Question 3.3
 

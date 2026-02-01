@@ -51,6 +51,7 @@ public abstract class Element {
         return count + nextElementLR.countRunningRecursive();
     }
 
+    public abstract boolean canEnter(Direction d, Element from);
     public abstract void enter(Direction d, Element from) throws InterruptedException;
     public abstract void leave(Direction d);
 
@@ -66,48 +67,4 @@ public abstract class Element {
         if (r == null) throw new NullPointerException();
         this.railway = r;
     }
-
-    /**
-     * INVARIANT DE SÛRETÉ
-     * Vérifie que l'état de l'élément est toujours valide.
-     * Doit être appelé à l'intérieur d'un bloc synchronized.
-     *
-
-
-    public boolean invariant(int occupancy, Direction currentDir) {
-        return (occupancy >= 0 && occupancy <= getMaxCapacity()); 
-    }
-
-    public synchronized void enter(Direction currentDir) throws InterruptedException {
-        while (!invariant(currentOccupancy + 1,currentDir)) {
-            wait();
-        }
-        currentOccupancy++;
-    }
-
-    /**
-     * Sortie sécurisée (notifie les autres)
-     *
-    public synchronized void leave() {
-        if(invariant(currentOccupancy - 1, null)){
-            currentOccupancy--;        
-            notifyAll();
-        }
-    }
-
-    @Override
-    public String toString() {
-        return this.name + " [" + currentOccupancy + "/" + maxCapacity + "]";
-    }
-
-    public void setOccupancy(int occupancy) {
-        if(!invariant(occupancy))
-            throw new IllegalArgumentException("Invalid occupancy value");
-        this.currentOccupancy = occupancy;
-    }
-
-    public Railway getRailway() {
-        return railway;
-    }
-    */
 }
