@@ -11,8 +11,6 @@ public class RailwayVisualizer extends JPanel {
     private final List<Train> trains;
     private final Map<String, Point> positions = new HashMap<>();
     private final List<String[]> lines = new ArrayList<>();
-    
-    // Nouveau : Stockage des capacités
     private final Map<String, Integer> stationCapacities = new HashMap<>();
 
     public RailwayVisualizer(List<Train> trains) {
@@ -20,46 +18,51 @@ public class RailwayVisualizer extends JPanel {
         this.setPreferredSize(new Dimension(800, 600));
         this.setBackground(Color.WHITE);
 
-        // --- CALCULE DU TRIANGLE PARFAIT ---
-        // Sommets du triangle
-        Point pA = new Point(150, 500); // Bas Gauche
-        Point pH = new Point(650, 500); // Bas Droite
-        Point pG = new Point(400, 100); // Haut Centre
+        // --- Configuration du Triangle (Inchangé) ---
+        Point pA = new Point(150, 500); 
+        Point pH = new Point(650, 500); 
+        Point pG = new Point(400, 100); 
 
-        // 1. Ligne du bas (A vers H)
+        // Ligne A -> H
         positions.put("GareA", pA);
         positions.put("AB",    interpolate(pA, pH, 0.25));
         positions.put("BC",    interpolate(pA, pH, 0.50));
         positions.put("CD",    interpolate(pA, pH, 0.75));
         positions.put("GareH", pH);
         
-        // 2. Ligne de droite (H vers G)
+        // Ligne H -> G
         positions.put("DE",    interpolate(pH, pG, 0.25));
         positions.put("EF",    interpolate(pH, pG, 0.50));
         positions.put("FG",    interpolate(pH, pG, 0.75));
         positions.put("GareG", pG);
 
-        // 3. Ligne de gauche (G vers A)
+        // Ligne G -> A
         positions.put("GH",    interpolate(pG, pA, 0.25));
         positions.put("HI",    interpolate(pG, pA, 0.50));
         positions.put("IA",    interpolate(pG, pA, 0.75));
 
-        // Définition des lignes à tracer
         lines.add(new String[]{"GareA", "AB", "BC", "CD", "GareH"});
         lines.add(new String[]{"GareH", "DE", "EF", "FG", "GareG"});
         lines.add(new String[]{"GareG", "GH", "HI", "IA", "GareA"});
     }
     
-    // Méthode utilitaire pour trouver un point à X% entre deux autres
     private Point interpolate(Point p1, Point p2, double ratio) {
         int x = (int) (p1.x + (p2.x - p1.x) * ratio);
         int y = (int) (p1.y + (p2.y - p1.y) * ratio);
         return new Point(x, y);
     }
     
-    // Méthode pour enregistrer la capacité d'une gare
     public void setStationCapacity(String stationName, int capacity) {
         stationCapacities.put(stationName, capacity);
+    }
+
+    // --- Génération de couleur dynamique ---
+    // Permet d'avoir une couleur unique par train quel que soit le nombre
+    private Color getTrainColor(int index) {
+        // HSB (Hue, Saturation, Brightness)
+        // On divise le cercle chromatique par le nombre de trains
+        float hue = (float) index / trains.size();
+        return Color.getHSBColor(hue, 0.9f, 0.9f);
     }
 
     @Override
@@ -92,88 +95,90 @@ public class RailwayVisualizer extends JPanel {
             Point p = entry.getValue();
 
             if (name.startsWith("Gare")) {
-                // GARE
                 g2.setColor(Color.BLACK);
                 g2.fillRect(p.x - 12, p.y - 12, 24, 24);
-                
-                // Texte : Nom + Capacité
                 g2.setFont(new Font("Arial", Font.BOLD, 14));
                 String label = name;
                 if (stationCapacities.containsKey(name)) {
-                    label += " [Cap:" + stationCapacities.get(name) + "]";
+                    label += " [" + stationCapacities.get(name) + "]";
                 }
-
-                // Positionnement intelligent du texte pour ne pas chevaucher
-                int yOffset = 0;
-                int xOffset = -30;
-                if (p.y < 200) yOffset = -20;       // Sommet (GareG) -> Texte au-dessus
-                else if (p.x < 200) xOffset = -80;  // Gauche (GareA) -> Texte à gauche
-                else xOffset = 20;                  // Droite (GareH) -> Texte à droite
-                
-                // Petit ajustement spécifique pour GareA et H pour être sous le carré
+                int yOffset = 0; int xOffset = -30;
+                if (p.y < 200) yOffset = -20;
+                else if (p.x < 200) xOffset = -80;
+                else xOffset = 20;
                 if (p.y > 400) { yOffset = 35; xOffset = -30; }
-
                 g2.drawString(label, p.x + xOffset, p.y + yOffset);
-                
             } else {
-                // SECTION
                 g2.setColor(Color.DARK_GRAY);
                 g2.fillOval(p.x - 4, p.y - 4, 8, 8);
                 g2.setFont(new Font("Arial", Font.PLAIN, 10));
-                
-                // Décalage du texte des sections pour être lisible
-                int yOff = (p.y > 400) ? -10 : -10; // Par défaut au dessus
-                if (p.y < 400 && p.x > 400) { yOff = 20; } // Sur la pente descendante, texte en dessous
-                
+                int yOff = (p.y > 400) ? -10 : -10;
+                if (p.y < 400 && p.x > 400) { yOff = 20; }
                 g2.drawString(name, p.x - 10, p.y + yOff);
             }
         }
     }
 
     private void drawLegend(Graphics2D g2) {
-        // (Même code que précédemment pour la légende)
         int startX = 20; int startY = 20;
-        int boxWidth = 150; int boxHeight = 25 + (trains.size() * 20);
+        int boxWidth = 150; 
+        int boxHeight = 25 + (Math.min(trains.size(), 15) * 20); // Limite visuelle si trop de trains
+
         g2.setColor(new Color(240, 240, 240, 200));
         g2.fillRect(startX, startY, boxWidth, boxHeight);
         g2.setColor(Color.BLACK);
         g2.drawRect(startX, startY, boxWidth, boxHeight);
         g2.setFont(new Font("Arial", Font.BOLD, 12));
-        g2.drawString("Légende Trains :", startX + 10, startY + 20);
+        g2.drawString("Légende :", startX + 10, startY + 20);
 
-        Color[] colors = {Color.BLUE, Color.RED, new Color(0, 150, 0), Color.ORANGE, Color.MAGENTA};
-        int i = 0;
         g2.setFont(new Font("Arial", Font.PLAIN, 12));
-        for (Train t : trains) {
-            Color c = colors[i % colors.length];
+        
+        // On n'affiche que les 15 premiers dans la légende pour ne pas déborder
+        int limit = Math.min(trains.size(), 15);
+        for (int i = 0; i < limit; i++) {
+            Train t = trains.get(i);
+            Color c = getTrainColor(i);
             int yPos = startY + 40 + (i * 20);
+            
             g2.setColor(c);
             g2.fillOval(startX + 10, yPos - 10, 10, 10);
             g2.setColor(Color.BLACK);
-            String trainName = t.toString().split("\\[")[1].split("\\]")[0];
+            
+            String trainName = getTrainNameSimple(t);
             g2.drawString(trainName, startX + 30, yPos);
-            i++;
+        }
+        if (trains.size() > 15) {
+            g2.drawString("... et " + (trains.size() - 15) + " autres", startX + 30, startY + 40 + (15 * 20));
         }
     }
 
     private void drawTrains(Graphics2D g2) {
-        // (Même code que précédemment)
-        Color[] colors = {Color.BLUE, Color.RED, new Color(0, 150, 0), Color.ORANGE, Color.MAGENTA};
-        int i = 0;
-        for (Train t : trains) {
+        for (int i = 0; i < trains.size(); i++) {
+            Train t = trains.get(i);
             String locationName = getTrainLocationName(t);
+            
             if (positions.containsKey(locationName)) {
                 Point p = positions.get(locationName);
-                g2.setColor(colors[i % colors.length]);
+                
+                // Utilisation de la couleur dynamique
+                g2.setColor(getTrainColor(i));
                 g2.fillOval(p.x - 8, p.y - 8, 16, 16);
+                
                 g2.setColor(Color.WHITE);
                 g2.setStroke(new BasicStroke(2));
                 g2.drawOval(p.x - 8, p.y - 8, 16, 16);
             }
-            i++;
         }
     }
     
+    // Extraction propre du nom
+    private String getTrainNameSimple(Train t) {
+        try {
+            return t.toString().split("\\[")[1].split("\\]")[0];
+        } catch (Exception e) { return "Train"; }
+    }
+
+    // Extraction propre de la position
     private String getTrainLocationName(Train t) {
         try {
             String s = t.toString();

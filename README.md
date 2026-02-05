@@ -82,3 +82,23 @@ Où :
 ### Question 3.3
 
 C'est `Railway` qui est responsable de ces variables car c'est cette classe qui a une vue d'ensemble du circuit.
+
+
+## Exercice 4
+
+### Question 4.1
+Pour réaliser cela, nous avons décidé qu'il serait plus simple de garder un maximum de code déjà existant. Pour ce faire, nous avons décidé de conserver la structure d'un `Railway` comme étant une succession `Station1` --- `Section1` --- `Section2` ... --- `Station2`. L'idée est de simplement concaténer les `Railway` entre eux en faisant en sorte qu'ils puissent partager une station (cf. image ci-dessous).
+
+![alt text](image.png)
+
+Mais pour aller plus loin, nous avons permis de connecter une gare à un nombre plus grand de chemins et de faire des lignes plus complexes. Cela nous a forcés à revoir une bonne partie de notre programme.
+
+Premièrement, il se trouve que le concept de droite et de gauche ne faisait plus sens dans le cas d'une gare qui aurait plusieurs destinations. Le principal changement a donc été de mettre une liste de prochaines destinations, ne laissant la droite et la gauche que pour les sections de ligne.
+
+### Question 4.2 
+Nous avons, dans une seconde partie, rencontré d'autres types de problèmes. En effet, dans le cas d'une gare accessible des deux côtés, si un train ne regarde que les trains qui sont sur sa ligne, il y aura un interblocage au niveau de la gare centrale.
+
+Mathématiquement, s'il y a N places dans la `gare intermédiaire` et qu'il y a N+2 trains sur la ligne, il peut y avoir N trains bloqués dans la `gare centrale` tandis que 2 trains arrivent de chaque côté.
+
+Nous avons donc réglé cela en nous assurant qu'un train ne puisse aller vers une gare que s'il y a moins de N trains au total (en comptant l'occupation actuelle et ceux en approche) qui se dirigent vers celle-ci.
+

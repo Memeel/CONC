@@ -17,6 +17,21 @@ public class Station extends Element {
     //private int aiguillage_nb = 0; // tell which direction is the train
     private ArrayList<Element> aiguillage = new ArrayList<Element>();
 
+
+    private int incoming = 0; // Nombre de trains sur les sections adjacentes qui arrivent ici
+
+    public synchronized void reserveArrival() {
+        incoming++;
+    }
+
+    public synchronized void cancelArrival() {
+        incoming--;
+    }
+
+    public synchronized int getTotalExpected() {
+        return currentOccupancy + incoming;
+    }
+
     @Override
     public Element getNextElement(int d) {
         return aiguillage.get(d);
@@ -58,6 +73,9 @@ public class Station extends Element {
         synchronized(this) {
             while (!canEnter(direction, from)) {
                 wait();
+            }
+            if (from instanceof Section) {
+                incoming--;
             }
             currentOccupancy++;
         }

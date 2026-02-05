@@ -46,9 +46,7 @@ public class Section extends Element {
             // 2. Sécurité anti-bouchon (Est-ce qu'il y a de la place à l'arrivée ?)
             // On regarde l'occupation ACTUELLE de la gare + les trains qui roulent déjà vers elle.
             // Note : currentOccupancy est accessible car Section hérite de Element (protected)
-            int trainsEnApproche = railway.getNbRunningTrains(d);
-            
-            if (dest.currentOccupancy + trainsEnApproche >= dest.getMaxCapacity()) {
+            if (dest.getTotalExpected() >= dest.getMaxCapacity()) {
                 return false;
             }
         }
@@ -79,6 +77,9 @@ public class Section extends Element {
                 } finally {
                     railway.removeWaitingTrain(direction);
                 }
+
+                Station dest = getDestinationStation(direction);
+                dest.reserveArrival();
                 
                 // On prend le jeton global
                 railway.addRunningTrain(direction);
