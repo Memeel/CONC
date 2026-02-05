@@ -1,5 +1,7 @@
 package train;
 
+import java.util.ArrayList;
+
 /**
  * Représentation d'une gare. C'est une sous-classe de la classe {@link Element}.
  * Une gare est caractérisée par un nom et un nombre de quais (donc de trains
@@ -10,6 +12,35 @@ package train;
  */
 
 public class Station extends Element {
+
+    private int max_directions = 0;
+    //private int aiguillage_nb = 0; // tell which direction is the train
+    private ArrayList<Element> aiguillage = new ArrayList<Element>();
+
+    @Override
+    public Element getNextElement(int d) {
+        return aiguillage.get(d);
+    }
+
+    @Override
+    public int countRunningRecursive() {
+        return currentOccupancy;
+    }
+
+    @Override
+    public Station getDestinationStation(Direction d) {
+        return this;
+    }
+
+    public void addAiguillage(Element e) {
+        aiguillage.add(e);
+        max_directions++;
+    }
+
+    public int getMaxDirections() {
+        return max_directions;
+    }
+
     public Station(String name, int size) {
         super(name, size); 
         if (size <= 0) throw new NullPointerException();
@@ -22,9 +53,10 @@ public class Station extends Element {
     }
 
     @Override
-    public void enter(Direction d, Element from) throws InterruptedException {
+    public void enter(int d, Element from) throws InterruptedException {
+        Direction direction = (d == 0) ? Direction.LR : Direction.RL;
         synchronized(this) {
-            while (!canEnter(d, from)) {
+            while (!canEnter(direction, from)) {
                 wait();
             }
             currentOccupancy++;
@@ -32,7 +64,7 @@ public class Station extends Element {
     }
 
     @Override
-    public void leave(Direction d) {
+    public void leave(int d) {
         synchronized(this) {
             currentOccupancy--;
             notifyAll();

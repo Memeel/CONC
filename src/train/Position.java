@@ -20,15 +20,16 @@ package train;
  * @version 0.3
  */
 public class Position implements Cloneable {
-	private final Direction direction;
+	//private final Direction direction;
+	private final int dir;
 	private final Element pos;
 
-	public Position(Element elt, Direction d) {
-		if (elt == null || d == null)
+	public Position(Element elt, int d) {
+		if (elt == null)
 			throw new NullPointerException();
 
 		this.pos = elt;
-		this.direction = d;
+		this.dir = d;
 	}
 
 	@Override
@@ -49,9 +50,9 @@ public class Position implements Cloneable {
 	public String toString() {
 		StringBuilder result = new StringBuilder(this.pos.toString());
 		result.append(" going ");
-		result.append(this.direction);
+		result.append((dir == 0) ? "LR" : "RL");
 		return result.toString();
 	}
 	
-	public Direction getDirection() { return direction; }
+	public int getDirection() { return dir; }
 }

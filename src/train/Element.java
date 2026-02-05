@@ -1,5 +1,7 @@
 package train;
 
+
+
 /**
  * Cette classe abstraite est la représentation générique d'un élément de base d'un
  * circuit, elle factorise les fonctionnalitÃ©s communes des deux sous-classes :
@@ -17,8 +19,10 @@ package train;
 public abstract class Element {
     private final String name;
     protected Railway railway;
-    public Element nextElementLR;
-    public Element nextElementRL;
+    //public Element nextElementLR;
+    //public Element nextElementRL;
+    
+
     
     // État interne pour la synchronisation
     private final int maxCapacity;
@@ -30,26 +34,19 @@ public abstract class Element {
         this.maxCapacity = maxCapacity;
     }
 
-    public Element getNextElement(Direction d) {
-        if (d == Direction.LR) {
-            return nextElementLR;
-        } else {
-            return nextElementRL;
-        }
-    }
 
-    public Station getDestinationStation(Direction d) {
-        Element next = this.getNextElement(d);
-        if (next == null) return null;
-        if (next instanceof Station) return (Station) next;
-        return next.getDestinationStation(d);
-    }
 
-    public int countRunningRecursive() {
-        int count = (this instanceof Section) ? currentOccupancy : 0;
-        if (nextElementLR == null) return count;
-        return count + nextElementLR.countRunningRecursive();
-    }
+    public abstract Element getNextElement(int d); 
+
+    public abstract Station getDestinationStation(Direction d);
+    // {
+    //     Element next = this.getNextElement(d);
+    //     if (next == null) return null;
+    //     if (next instanceof Station) return (Station) next;
+    //     return next.getDestinationStation(d);
+    // }
+
+    public abstract int countRunningRecursive();
 
     public int getMaxCapacity() {return maxCapacity;}
 
@@ -58,12 +55,16 @@ public abstract class Element {
         this.railway = r;
     }
 
+    public String getName() {
+        return name;
+    }
+
     @Override 
     public String toString() {
         return name + "[" + currentOccupancy + "]";
     }
 
     public abstract boolean canEnter(Direction d, Element from);
-    public abstract void enter(Direction d, Element from) throws InterruptedException;
-    public abstract void leave(Direction d);
+    public abstract void enter(int d, Element from) throws InterruptedException;
+    public abstract void leave(int d);
 }

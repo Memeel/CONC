@@ -22,6 +22,7 @@ import java.util.Random;
 public class Train implements Runnable {
 	private final String name;
 	private Position pos;
+    private boolean hasTurned = true;
 
 	public Train(String name, Position p) throws BadPositionForTrainException {
         if (name == null || p == null) 
@@ -53,15 +54,24 @@ public class Train implements Runnable {
 
 	private void move() throws InterruptedException {
         Element currentElement = pos.getPos();
-        Direction currentDir = pos.getDirection();
-        Element nextElement = (currentDir == Direction.LR) ? currentElement.nextElementLR : currentElement.nextElementRL;
-
-        if (nextElement == null) {
-            Direction newDir = (currentDir == Direction.LR) ? Direction.RL : Direction.LR;
-            this.pos = new Position(currentElement, newDir);
-            System.out.println(">>> " + name + " fait demi-tour à " + currentElement);
-            return;
+        int currentDir = pos.getDirection();
+        
+        
+        if (currentElement instanceof Station) {
+            if (hasTurned) {
+                hasTurned = false;
+            }else {
+                int newDir = (int)(Math.random() * ((Station)currentElement).getMaxDirections()); // Randomly choose a new direction 
+                this.pos = new Position(currentElement, newDir);
+                System.out.println(">>> " + name + " fait demi-tour à " + currentElement);
+                currentDir = newDir;
+                hasTurned = true;
+                return;
+            }
         }
+        
+        
+        Element nextElement = currentElement.getNextElement(currentDir);
 
         System.out.println(name + " attend pour entrer sur " + nextElement);
         
@@ -69,7 +79,21 @@ public class Train implements Runnable {
         
         System.out.println(name + " avance : " + currentElement + " -> " + nextElement);
         currentElement.leave(currentDir);
+
+        if (nextElement instanceof Section) {
+            Section section = (Section) nextElement;
+            if (section.nextElementRL == currentElement) {
+                // We came from the "Left" side, so we must move "Left-to-Right" (0)
+                currentDir = 0;
+            } else if (section.nextElementLR == currentElement) {
+                // We came from the "Right" side, so we must move "Right-to-Left" (1)
+                currentDir = 1;
+            }
+        }
+
+
         this.pos = new Position(nextElement, currentDir);
+        
     }
 
 	@Override

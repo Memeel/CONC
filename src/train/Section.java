@@ -8,30 +8,47 @@ package train;
  * @author Philippe Tanguy <philippe.tanguy@imt-atlantique.fr>
  */
 public class Section extends Element {
+
+    public Element nextElementLR;
+    public Element nextElementRL;
+
+
+    public Station getDestinationStation(Direction d) {
+        int dir = (d == Direction.LR) ? 0 : 1;
+        Element next = this.getNextElement(dir);
+        //if (next == null) return null;
+        //if (next instanceof Station) return (Station) next;
+        return next.getDestinationStation(d);
+    }
+
+
     public Section(String name) {
         super(name, 1); // Capacité de 1 train max
     }
 
     @Override
     public boolean canEnter(Direction d, Element from) {
-        // Vérifier la capacité de la section
+        // Vérifier la capacité de la section elle-même
         if (currentOccupancy >= getMaxCapacity()) {
             return false;
         }
 
-        // Si le train vient d'une gare, vérifier la contrainte de non-croisement
+        // Si on vient d'une gare, on vérifie la voie unique et la destination
         if (from instanceof Station) {
             Direction opposite = (d == Direction.LR) ? Direction.RL : Direction.LR;
             Station dest = getDestinationStation(d);
 
-            // Vérifier s'il y a des trains en attente ou en cours dans la direction opposée
+            // 1. Sécurité anti-collision (Est-ce que quelqu'un vient en face ?)
             if (railway.getNbRunningTrains(opposite) > 0) {
                 return false;
             }
 
-            // Vérifier la capacité de la gare de destination
-            int totalExpected = railway.countTrainsInSections() + railway.getNbWaitingTrains(d);
-            if (dest.getMaxCapacity() < totalExpected) {
+            // 2. Sécurité anti-bouchon (Est-ce qu'il y a de la place à l'arrivée ?)
+            // On regarde l'occupation ACTUELLE de la gare + les trains qui roulent déjà vers elle.
+            // Note : currentOccupancy est accessible car Section hérite de Element (protected)
+            int trainsEnApproche = railway.getNbRunningTrains(d);
+            
+            if (dest.currentOccupancy + trainsEnApproche >= dest.getMaxCapacity()) {
                 return false;
             }
         }
@@ -39,45 +56,76 @@ public class Section extends Element {
     }
 
     @Override
-    public void enter(Direction d, Element from) throws InterruptedException {
-        // Si le train vient d'une gare, gérer l'attente au niveau du circuit
+    public void enter(int d, Element from) throws InterruptedException {
+        if (from instanceof Station) {
+            if (from == nextElementRL) {
+                // On vient de l'élément de GAUCHE (nextElementRL), donc on va vers la DROITE (LR = 0)
+                d = 0; 
+            } else if (from == nextElementLR) {
+                // On vient de l'élément de DROITE (nextElementLR), donc on va vers la GAUCHE (RL = 1)
+                d = 1;
+            }
+        }
+        Direction direction = (d == 0) ? Direction.LR : Direction.RL;
+
+        // 1. On ne verrouille la ligne GLOBALE que si on vient d'une GARE (Début de ligne)
         if (from instanceof Station) {
             synchronized(railway) {
-                railway.addWaitingTrain(d);
+                railway.addWaitingTrain(direction);
                 try {
-                    while (!canEnter(d, from)) {
+                    while (!canEnter(direction, from)) {
                         railway.wait();
                     }
                 } finally {
-                    railway.removeWaitingTrain(d);
+                    railway.removeWaitingTrain(direction);
                 }
+                
+                // On prend le jeton global
+                railway.addRunningTrain(direction);
+                railway.notifyAll();
             }
         }
 
-        // Entrée dans la section
+        // 2. Entrée physique sur la section (Verrou local)
         synchronized(this) {
             while (currentOccupancy >= getMaxCapacity()) {
                 wait();
             }
             currentOccupancy++;
         }
-
-        // Mettre à jour le nombre de trains en cours dans le circuit
-        synchronized(railway) {
-            railway.addRunningTrain(d);
-            railway.notifyAll();
-        }
     }
 
     @Override
-    public void leave(Direction d) {
+    public void leave(int d) {
+        Direction direction = (d == 0) ? Direction.LR : Direction.RL;
+
+        // 1. Sortie physique de la section (Verrou local)
         synchronized(this) {
             currentOccupancy--;
             notifyAll();
         }
-        synchronized(railway) {
-            railway.removeRunningTrain(d);
-            railway.notifyAll();
+
+        // 2. On ne libère la ligne GLOBALE que si la prochaine étape est une GARE (Fin de ligne)
+        if (getNextElement(d) instanceof Station) {
+            synchronized(railway) {
+                railway.removeRunningTrain(direction);
+                railway.notifyAll();
+            }
         }
+    }
+
+
+    public Element getNextElement(int d) {
+        if (d == 0) { // d == 0 pour LR
+            return nextElementLR;
+        } else { // d == 1 pour RL
+            return nextElementRL;
+        }
+    }
+
+    public int countRunningRecursive() {
+        int count = currentOccupancy; //(this instanceof Section) ? currentOccupancy : 0;
+        //if (nextElementLR == null) return count;
+        return count + nextElementLR.countRunningRecursive();
     }
 }
